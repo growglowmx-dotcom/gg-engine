@@ -1,0 +1,7 @@
+onlyBuiltDependencies:
+  - esbuild
+  - supabase
+  - sharp
+  - unrs-resolver
+ignoredBuiltDependencies:
+  - protobufjs
