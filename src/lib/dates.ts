@@ -38,3 +38,29 @@ export function dayRangeUtc(dateKey: string, timeZone: string): { start: Date; e
   const local = new TZDate(y, m - 1, d, timeZone);
   return { start: new Date(startOfDay(local).getTime()), end: new Date(endOfDay(local).getTime()) };
 }
+
+/** Hora corta estilo WhatsApp: "14:05" hoy, "ayer", "lun" esta semana, "3/11/26" antes. */
+export function shortTime(
+  date: Date | string | number | null | undefined,
+  timeZone: string,
+  now: Date = new Date(),
+): string {
+  if (date == null) return "";
+  const key = localDateKey(date, timeZone);
+  const today = localDateKey(now, timeZone);
+  if (key === today) return formatInTz(date, timeZone, "HH:mm");
+  const yesterday = localDateKey(now.getTime() - 86_400_000, timeZone);
+  if (key === yesterday) return "ayer";
+  if (now.getTime() - new Date(date).getTime() < 6 * 86_400_000) {
+    return formatInTz(date, timeZone, "EEE");
+  }
+  return formatInTz(date, timeZone, "d/M/yy");
+}
+
+/** Separador de día en el chat: "Hoy", "Ayer" o "lunes 3 de noviembre". */
+export function dayLabel(date: Date | string | number, timeZone: string, now: Date = new Date()) {
+  const key = localDateKey(date, timeZone);
+  if (key === localDateKey(now, timeZone)) return "Hoy";
+  if (key === localDateKey(now.getTime() - 86_400_000, timeZone)) return "Ayer";
+  return formatInTz(date, timeZone, "EEEE d 'de' MMMM yyyy");
+}

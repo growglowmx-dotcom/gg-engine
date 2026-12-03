@@ -11,7 +11,9 @@ import { asUser } from "@/server/db/rls";
 import { invitations, memberships } from "@/server/db/schema";
 import { createInvitation } from "@/server/services/invitations";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
+
+export type { ActionResult };
 
 const roleSchema = z.enum(ROLES);
 

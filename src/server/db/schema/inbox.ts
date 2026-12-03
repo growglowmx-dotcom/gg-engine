@@ -141,6 +141,8 @@ export const messages = pgTable(
     }),
     type: messageType("type").notNull().default("text"),
     body: text("body"),
+    /** ID del medio en la Cloud API (para descargarlo) y su ruta final en Storage. */
+    mediaId: text("media_id"),
     mediaPath: text("media_path"),
     mediaMime: text("media_mime"),
     mediaFilename: text("media_filename"),

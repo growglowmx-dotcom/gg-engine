@@ -14,6 +14,24 @@ export default defineConfig({
       },
       {
         extends: true,
+        // Los módulos de servidor importan "server-only"; en Node puro lo sustituimos.
+        resolve: {
+          alias: {
+            "server-only": new URL("./tests/integration/server-only.ts", import.meta.url).pathname,
+          },
+        },
+        test: {
+          name: "integration",
+          include: ["tests/integration/**/*.test.ts"],
+          environment: "node",
+          setupFiles: ["tests/integration/setup.ts"],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
+        },
+      },
+      {
+        extends: true,
         test: {
           name: "rls",
           include: ["tests/rls/**/*.test.ts"],

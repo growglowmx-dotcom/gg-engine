@@ -54,10 +54,15 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
           DATABASE_URL=$DB_URL
           SEED_DEFAULT_PASSWORD=GrowGlow2026!
+          WHATSAPP_MODE=mock
+          WHATSAPP_APP_SECRET=ci-only-whatsapp-secret
+          WHATSAPP_VERIFY_TOKEN=ci-only-verify-token
+          QUEUE_MODE=inline
           ENV
       - run: pnpm db:migrate
       - run: pnpm db:seed
       - run: pnpm test:rls
+      - run: pnpm test:integration
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
       - name: E2E

@@ -1,4 +1,4 @@
-import { bigserial, index, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { bigserial, index, integer, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
 
 import { pk, tstz } from "./_helpers";
@@ -49,3 +49,14 @@ export const auditLog = pgTable(
     index("audit_log_entity_idx").on(t.entityType, t.entityId),
   ],
 );
+
+/**
+ * Contadores de rate limit por ventana fija (sirve en serverless, a diferencia de un
+ * contador en memoria). Se usa vía `app.rate_limit_hit(key, window_seconds, max)`.
+ * Sin acceso para usuarios: solo el servidor (service role).
+ */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: tstz("window_start").notNull(),
+  count: integer("count").notNull().default(0),
+});

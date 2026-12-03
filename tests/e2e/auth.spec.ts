@@ -98,7 +98,8 @@ test("los KPIs del inicio respetan RLS: un asesor ve menos contactos que el admi
   }
   const admin = await contactsFor("admin");
   const agent = await contactsFor("agent");
-  expect(admin).toBe(120);
+  // Los seeds crean 120; otras pruebas e2e agregan contactos por webhook.
+  expect(admin).toBeGreaterThanOrEqual(120);
   expect(agent).toBeGreaterThan(0);
   expect(agent).toBeLessThan(admin);
 });

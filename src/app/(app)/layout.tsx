@@ -33,8 +33,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             orgs={session.orgs}
           />
         </header>
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-7xl p-4 sm:p-6">{children}</div>
+        <main className="flex-1 overflow-y-auto has-[[data-fullbleed]]:overflow-hidden">
+          <div className="mx-auto w-full max-w-7xl p-4 has-[[data-fullbleed]]:h-full has-[[data-fullbleed]]:max-w-none has-[[data-fullbleed]]:p-0 sm:p-6">
+            {children}
+          </div>
         </main>
       </div>
     </div>

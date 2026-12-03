@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  // El indicador de dev tapa los botones del compositor del inbox en móvil.
+  devIndicators: false,
+  experimental: {
+    // Adjuntos del inbox (WhatsApp acepta hasta 16 MB) e importación CSV de contactos.
+    serverActions: { bodySizeLimit: "17mb" },
+  },
 };
 
 export default nextConfig;

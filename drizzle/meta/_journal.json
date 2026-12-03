@@ -15,6 +15,27 @@
       "when": 1796280382718,
       "tag": "0001_security",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796282117677,
+      "tag": "0002_whatsapp",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796282118382,
+      "tag": "0003_whatsapp_infra",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796283698471,
+      "tag": "0004_row_visibility",
+      "breakpoints": true
     }
   ]
 }

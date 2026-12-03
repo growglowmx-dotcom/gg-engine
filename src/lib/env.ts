@@ -23,8 +23,14 @@ const serverSchema = z.object({
   WHATSAPP_ACCESS_TOKEN: z.string().optional(),
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
   WHATSAPP_GRAPH_API_VERSION: z.string().default("v23.0"),
+  /** auto = cloud si hay WHATSAPP_ACCESS_TOKEN, mock si no. */
+  WHATSAPP_MODE: z.enum(["auto", "cloud", "mock"]).default("auto"),
   INNGEST_EVENT_KEY: z.string().optional(),
   INNGEST_SIGNING_KEY: z.string().optional(),
+  /** auto = inngest si hay INNGEST_EVENT_KEY o INNGEST_DEV, inline (after()) si no. */
+  QUEUE_MODE: z.enum(["auto", "inline", "inngest"]).default("auto"),
+  INNGEST_DEV: z.string().optional(),
+  NODE_ENV: z.string().default("development"),
 });
 
 // Next.js solo inyecta NEXT_PUBLIC_* en el cliente si se leen de forma literal.
@@ -42,4 +48,35 @@ export function serverEnv() {
   }
   cachedServerEnv ??= serverSchema.parse(process.env);
   return cachedServerEnv;
+}
+
+/** Cliente de WhatsApp efectivo: la Graph API real o el mock local. */
+export function whatsappMode(): "cloud" | "mock" {
+  const env = serverEnv();
+  if (env.WHATSAPP_MODE !== "auto") return env.WHATSAPP_MODE;
+  return env.WHATSAPP_ACCESS_TOKEN ? "cloud" : "mock";
+}
+
+/** Cola efectiva: Inngest o inline (after() de Next en el mismo proceso). */
+export function queueMode(): "inline" | "inngest" {
+  const env = serverEnv();
+  if (env.QUEUE_MODE !== "auto") return env.QUEUE_MODE;
+  return env.INNGEST_EVENT_KEY || env.INNGEST_DEV ? "inngest" : "inline";
+}
+
+/** Secreto con el que Meta firma los webhooks (X-Hub-Signature-256). */
+export function whatsappAppSecret(): string | null {
+  const env = serverEnv();
+  if (env.WHATSAPP_APP_SECRET) return env.WHATSAPP_APP_SECRET;
+  // Solo en desarrollo y en modo mock: secreto conocido para el simulador.
+  if (env.NODE_ENV !== "production" && whatsappMode() === "mock") return DEV_WHATSAPP_APP_SECRET;
+  return null;
+}
+
+/** Secreto de desarrollo para el simulador (nunca se acepta en producción). */
+export const DEV_WHATSAPP_APP_SECRET = "dev-only-whatsapp-app-secret";
+
+/** El simulador de WhatsApp solo existe en desarrollo o en modo mock (nunca contra un número real). */
+export function simulatorEnabled(): boolean {
+  return serverEnv().NODE_ENV !== "production" || whatsappMode() === "mock";
 }

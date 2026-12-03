@@ -21,6 +21,8 @@ export type OrgFlags = {
 export type Permission =
   | "inbox.view"
   | "contacts.view"
+  | "contacts.import"
+  | "contacts.export"
   | "pipeline.view"
   | "analytics.view"
   | "analytics.team"
@@ -40,6 +42,8 @@ export type Permission =
 const BASE: Record<Permission, readonly Role[]> = {
   "inbox.view": ["admin", "manager", "agent"],
   "contacts.view": ["admin", "manager", "agent"],
+  "contacts.import": ["admin", "manager"],
+  "contacts.export": ["admin", "manager"],
   "pipeline.view": ["admin", "manager", "agent"],
   "analytics.view": ["admin", "manager", "marketing"],
   "analytics.team": ["admin", "manager"],

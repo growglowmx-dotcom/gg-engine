@@ -23,6 +23,18 @@ describe("matriz de permisos de UI", () => {
     expect(can("agent", "analytics.view")).toBe(false);
     expect(can("agent", "team.view")).toBe(false);
     expect(can("agent", "settings.view")).toBe(false);
+    expect(can("agent", "contacts.import")).toBe(false);
+    expect(can("agent", "contacts.export")).toBe(false);
+  });
+
+  it("importar y exportar contactos es de gerentes y admin", () => {
+    for (const role of ["admin", "manager"] as const) {
+      expect(can(role, "contacts.import")).toBe(true);
+      expect(can(role, "contacts.export")).toBe(true);
+    }
+    expect(can("marketing", "contacts.export", { marketingCanViewConversations: true })).toBe(
+      false,
+    );
   });
 
   it("marketing ve analítica sin conversaciones (configurable)", () => {
