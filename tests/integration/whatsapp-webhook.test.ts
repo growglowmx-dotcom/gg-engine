@@ -251,42 +251,50 @@ describe("webhook de WhatsApp", () => {
 });
 
 describe("envío (outbox)", () => {
-  it("envía en orden los mensajes en cola y marca la primera respuesta", async () => {
-    const from = newWaId();
-    await send(
-      inboundMessagePayload(
-        { phoneNumberId: PHONE_NUMBER_ID, from },
-        { type: "text", body: "hola" },
-      ),
-    );
-    const st = await stateFor(createdPhones.at(-1)!);
-    const [member] =
-      await sql`select m.id from memberships m join auth.users u on u.id = m.user_id where u.email = 'ana@growglow.test'`;
-    for (const [i, body] of ["primero", "segundo", "#fail tercero", "cuarto"].entries()) {
-      await sql`
+  it(
+    "envía en orden los mensajes en cola y marca la primera respuesta",
+    { timeout: 20_000 },
+    async () => {
+      const from = newWaId();
+      await send(
+        inboundMessagePayload(
+          { phoneNumberId: PHONE_NUMBER_ID, from },
+          { type: "text", body: "hola" },
+        ),
+      );
+      const st = await stateFor(createdPhones.at(-1)!);
+      const [member] =
+        await sql`select m.id from memberships m join auth.users u on u.id = m.user_id where u.email = 'ana@growglow.test'`;
+      for (const [i, body] of ["primero", "segundo", "#fail tercero", "cuarto"].entries()) {
+        await sql`
         insert into messages (organization_id, conversation_id, direction, sender_type, sender_membership_id, type, body, status, created_at)
         values (${st.conversation!.organization_id}, ${st.conversation!.id}, 'outbound', 'user', ${member!.id}, 'text', ${body}, 'queued', now() + ${`${i} seconds`}::interval)`;
-    }
-    const result = await drainOutbox(st.conversation!.id);
-    expect(result).toEqual({ sent: 3, failed: 1 });
+      }
+      const result = await drainOutbox(st.conversation!.id);
+      expect(result).toEqual({ sent: 3, failed: 1 });
 
-    const out =
-      await sql`select body, status, wa_message_id, sent_at from messages where conversation_id = ${st.conversation!.id} and direction = 'outbound' order by created_at`;
-    expect(out.map((m) => [m.body, m.status])).toEqual([
-      ["primero", "sent"],
-      ["segundo", "sent"],
-      ["#fail tercero", "failed"],
-      ["cuarto", "sent"],
-    ]);
-    expect(out[0]!.wa_message_id).toMatch(/^wamid\.MOCK\./);
-    expect(out[0]!.sent_at.getTime()).toBeLessThanOrEqual(out[1]!.sent_at.getTime());
+      // En modo mock, drainOutbox espera los estados simulados (entregado → leído)
+      // antes de terminar: en serverless un setTimeout suelto nunca correría.
+      const out =
+        await sql`select body, status, wa_message_id, sent_at, delivered_at, read_at from messages where conversation_id = ${st.conversation!.id} and direction = 'outbound' order by created_at`;
+      expect(out.map((m) => [m.body, m.status])).toEqual([
+        ["primero", "read"],
+        ["segundo", "read"],
+        ["#fail tercero", "failed"],
+        ["cuarto", "read"],
+      ]);
+      expect(out[0]!.delivered_at).not.toBeNull();
+      expect(out[0]!.read_at).not.toBeNull();
+      expect(out[0]!.wa_message_id).toMatch(/^wamid\.MOCK\./);
+      expect(out[0]!.sent_at.getTime()).toBeLessThanOrEqual(out[1]!.sent_at.getTime());
 
-    const [conv] =
-      await sql`select first_response_at, first_human_response_at from conversations where id = ${st.conversation!.id}`;
-    expect(conv!.first_response_at).not.toBeNull();
-    expect(conv!.first_human_response_at).not.toBeNull();
+      const [conv] =
+        await sql`select first_response_at, first_human_response_at from conversations where id = ${st.conversation!.id}`;
+      expect(conv!.first_response_at).not.toBeNull();
+      expect(conv!.first_human_response_at).not.toBeNull();
 
-    // Idempotente: drenar otra vez no reenvía nada.
-    expect(await drainOutbox(st.conversation!.id)).toEqual({ sent: 0, failed: 0 });
-  });
+      // Idempotente: drenar otra vez no reenvía nada.
+      expect(await drainOutbox(st.conversation!.id)).toEqual({ sent: 0, failed: 0 });
+    },
+  );
 });

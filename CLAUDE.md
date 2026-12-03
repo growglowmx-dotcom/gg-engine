@@ -45,6 +45,8 @@ pnpm e2e                 # Playwright (levanta `pnpm dev` si no está corriendo)
 pnpm format              # prettier (+ orden de clases de Tailwind)
 ```
 
+**Deploy (staging):** Vercel (Git: `main` → staging, ramas → previews; región `sfo1` en `vercel.json`) + Supabase West US. Las migraciones las aplica `.github/workflows/db.yml` con los secretos del GitHub Environment `staging` (al hacer push a `main` con cambios en `drizzle/`, o a mano con la opción de seed). Guía: `DEPLOY.md`. En Vercel, `DATABASE_URL` usa el pooler de transacción (6543); en GitHub, el session pooler (5432).
+
 Usuarios de prueba (contraseña `SEED_DEFAULT_PASSWORD`, por defecto `GrowGlow2026!`):
 `admin@growglow.test` (admin), `carlos@` / `daniela@` (gerentes), `ana@`, `luis@`, `mariana@`, `jorge@`, `valeria@` (asesores) y `paola@` (marketing), todos `@growglow.test`. También `admin@otra-empresa.test` (otra org, para probar aislamiento). Mailpit (correos locales): http://127.0.0.1:54324
 
@@ -108,6 +110,7 @@ tests/unit | rls | integration | e2e
 - **Ventana de 24 h y opt-out** en `src/domain/whatsapp.ts` (`canSend`): fuera de ventana solo plantillas aprobadas; marketing bloqueado si el contacto pidió la baja.
 - **Modos:** `WHATSAPP_MODE` (`auto` = cloud si hay token) y `QUEUE_MODE` (`auto` = inngest si hay `INNGEST_EVENT_KEY`/`INNGEST_DEV`). El mock simula wamids, entregado (1.5 s) y leído (4 s); un texto que empieza con `#fail` falla a propósito.
 - **Medios:** bucket privado `whatsapp-media` (`org/conversación/mensaje.ext`). Se sirven por `/api/media/[id]`, que valida con RLS y redirige a una URL firmada de 5 min.
+- **Serverless:** en modo mock, `drainOutbox` espera los estados simulados antes de terminar (un `setTimeout` suelto no correría en Vercel). Los adjuntos que sube el equipo tienen un límite de `MAX_UPLOAD_BYTES` (4 MB) por el límite de 4.5 MB por petición de Vercel.
 - **Simulador:** `pnpm wa:sim …` o Configuración → WhatsApp (solo admin, solo en desarrollo o modo mock). Payloads en `src/server/whatsapp/fixtures.ts`.
 - **Realtime:** `InboxRealtime` escucha `postgres_changes` (RLS del usuario) y hace `router.refresh()` con debounce.
 

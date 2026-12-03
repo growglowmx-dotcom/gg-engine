@@ -9,6 +9,8 @@ import { z } from "zod";
 import {
   canSend,
   extensionForMime,
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_LABEL,
   messagePreview,
   renderTemplate,
   templateBodyText,
@@ -22,7 +24,7 @@ import { asUser } from "@/server/db/rls";
 import * as s from "@/server/db/schema";
 import { enqueue } from "@/server/jobs/enqueue";
 import { LIMITS, rateLimit } from "@/server/services/rate-limit";
-import { MAX_MEDIA_BYTES, mediaPath, uploadOutboundMedia } from "@/server/whatsapp/media";
+import { mediaPath, uploadOutboundMedia } from "@/server/whatsapp/media";
 
 const uuid = z.uuid();
 
@@ -172,8 +174,8 @@ export async function sendMediaMessage(formData: FormData): Promise<ActionResult
   const mime = file.type.split(";")[0]!.toLowerCase();
   const type = ALLOWED_MIME[mime];
   if (!type) return fail("Tipo de archivo no permitido (imágenes, audio, video MP4, PDF u Office)");
-  if (file.size === 0 || file.size > MAX_MEDIA_BYTES)
-    return fail("El archivo debe pesar menos de 16 MB");
+  if (file.size === 0 || file.size > MAX_UPLOAD_BYTES)
+    return fail(`El archivo debe pesar menos de ${MAX_UPLOAD_LABEL}`);
   const limited = await guardSend(session);
   if (limited) return fail(limited);
 

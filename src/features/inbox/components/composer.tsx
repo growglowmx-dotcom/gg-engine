@@ -6,7 +6,12 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { isWindowOpen, windowClosesAt } from "@/domain/whatsapp";
+import {
+  isWindowOpen,
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_LABEL,
+  windowClosesAt,
+} from "@/domain/whatsapp";
 import { cn } from "@/lib/utils";
 
 import { addInternalNote, sendMediaMessage, sendTextMessage } from "../actions";
@@ -98,6 +103,11 @@ export function Composer({
 
   const onFile = (file: File | undefined) => {
     if (!file) return;
+    if (file.size > MAX_UPLOAD_BYTES) {
+      toast.error(`El archivo debe pesar menos de ${MAX_UPLOAD_LABEL}`);
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
     const caption = text.trim();
     const fd = new FormData();
     fd.set("conversationId", detail.id);

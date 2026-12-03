@@ -11,8 +11,6 @@ import { getWhatsAppClient } from "./client";
 
 /** Bucket privado (drizzle/0003): solo se lee con URLs firmadas tras validar RLS. */
 export const MEDIA_BUCKET = "whatsapp-media";
-/** Adjuntos que sube el equipo (límite de WhatsApp para imágenes/audio/video). */
-export const MAX_MEDIA_BYTES = 16 * 1024 * 1024;
 /** Medios entrantes: los documentos de WhatsApp llegan hasta 100 MB (límite del bucket). */
 const MAX_INBOUND_BYTES = 100 * 1024 * 1024;
 

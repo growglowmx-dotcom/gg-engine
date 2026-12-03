@@ -71,6 +71,10 @@ pnpm e2e
 
 `pnpm check` corre lint, typecheck y tests unitarios. `test:rls` prueba las políticas de seguridad contra Postgres real, `test:integration` el webhook y el envío contra la BD local, y `e2e` los flujos en el navegador.
 
+## Deploy (staging)
+
+Guía paso a paso para publicar un ambiente de prueba en **Vercel + Supabase**, con migraciones desde GitHub Actions (`DB (staging)`): [DEPLOY.md](./DEPLOY.md).
+
 ## Seguridad
 
 - Permisos aplicados con **Row Level Security** en Postgres (no solo en el frontend), probados por rol en `tests/rls/`.

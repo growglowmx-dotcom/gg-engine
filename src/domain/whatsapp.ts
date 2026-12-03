@@ -5,6 +5,14 @@
  */
 
 export const WINDOW_HOURS = 24;
+
+/**
+ * Tamaño máximo de un adjunto que sube el equipo. Vercel limita el cuerpo de una
+ * petición a 4.5 MB; con el overhead del FormData dejamos 4 MB. (Fase 8: subir
+ * directo a Storage con URL firmada y usar el límite de WhatsApp, 16 MB.)
+ */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+export const MAX_UPLOAD_LABEL = "4 MB";
 const WINDOW_MS = WINDOW_HOURS * 60 * 60 * 1000;
 
 /** La ventana de atención sigue abierta si el contacto escribió hace menos de 24 h. */

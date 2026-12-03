@@ -21,7 +21,11 @@ type QueuedMessage = typeof s.messages.$inferSelect;
  * ya enviado deja de estar `queued`.
  */
 export async function drainOutbox(conversationId: string) {
-  return getDb().transaction(async (lockTx) => {
+  // Mock: estados simulados pendientes. Se esperan fuera de la transacción (sin
+  // retener el lock) y dentro del job, porque en serverless la función se congela
+  // al terminar y un setTimeout suelto nunca se ejecutaría.
+  const simulated: Promise<void>[] = [];
+  const result = await getDb().transaction(async (lockTx) => {
     await lockTx.execute(
       sql`select pg_advisory_xact_lock(hashtext(${`outbox:${conversationId}`}))`,
     );
@@ -64,7 +68,7 @@ export async function drainOutbox(conversationId: string) {
         const { waMessageId } = await sendOne(client, to, msg);
         await markSent(msg, conversationId, waMessageId);
         sent += 1;
-        if (client.mode === "mock") simulateDelivery(waMessageId);
+        if (client.mode === "mock") simulated.push(simulateDelivery(waMessageId));
       } catch (error) {
         const retryable = (error as { retryable?: boolean }).retryable === true;
         await asSystem("system", (tx) =>
@@ -85,6 +89,8 @@ export async function drainOutbox(conversationId: string) {
     }
     return { sent, failed };
   });
+  await Promise.all(simulated);
+  return result;
 }
 
 async function sendOne(client: WhatsAppClient, to: string, msg: QueuedMessage) {
@@ -167,13 +173,15 @@ async function markSent(msg: QueuedMessage, conversationId: string, waMessageId:
 }
 
 /** Mock: simula los webhooks de estado de Meta (entregado a 1.5 s, leído a 4 s). */
-function simulateDelivery(waMessageId: string) {
-  const step = (status: "delivered" | "read", ms: number) =>
-    setTimeout(() => {
-      applyStatusDirect({ waMessageId, status, timestamp: new Date(), error: null }).catch((e) =>
-        console.error("[mock] estado simulado falló", e),
-      );
-    }, ms).unref?.();
-  step("delivered", 1500);
-  step("read", 4000);
+export const MOCK_DELIVERY_MS = { delivered: 1500, read: 4000 } as const;
+
+async function simulateDelivery(waMessageId: string): Promise<void> {
+  const start = Date.now();
+  for (const status of ["delivered", "read"] as const) {
+    const wait = MOCK_DELIVERY_MS[status] - (Date.now() - start);
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    await applyStatusDirect({ waMessageId, status, timestamp: new Date(), error: null }).catch(
+      (e) => console.error("[mock] estado simulado falló", e),
+    );
+  }
 }

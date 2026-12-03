@@ -1,0 +1,65 @@
+name: DB (staging)
+
+# Aplica las migraciones de drizzle/ a la BD de Supabase del ambiente `staging`
+# y, si se pide, carga los datos de prueba. Los secretos viven en
+# Settings → Environments → staging (ver DEPLOY.md). Nunca en el repo.
+on:
+  push:
+    branches: [main]
+    paths: ["drizzle/**"]
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Cargar datos de prueba (seeds). Solo para staging."
+        type: boolean
+        default: false
+
+concurrency:
+  group: db-staging
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Migraciones${{ inputs.seed && ' + seed' || '' }}
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      # Session pooler de Supabase (puerto 5432): las migraciones usan transacciones largas.
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SEED_DEFAULT_PASSWORD: ${{ secrets.SEED_DEFAULT_PASSWORD }}
+    steps:
+      - name: Revisar secretos
+        id: secrets
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::warning::Falta el secreto DATABASE_URL en el ambiente staging (ver DEPLOY.md). No se migra."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ready == 'true'
+      - uses: pnpm/action-setup@v4
+        if: steps.secrets.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.secrets.outputs.ready == 'true'
+      - name: Aplicar migraciones
+        if: steps.secrets.outputs.ready == 'true'
+        run: pnpm db:migrate
+      - name: Cargar datos de prueba
+        if: steps.secrets.outputs.ready == 'true' && inputs.seed
+        env:
+          # El seed se niega a correr contra una BD remota sin esta bandera.
+          ALLOW_PROD_SEED: "1"
+        run: |
+          for v in NEXT_PUBLIC_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY SEED_DEFAULT_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Falta el secreto $v (ver DEPLOY.md)"; exit 1; fi
+          done
+          pnpm db:seed
